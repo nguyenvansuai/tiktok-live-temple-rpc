@@ -134,14 +134,21 @@
         <div class="top-sub" id="statusBanner">Đang tải trạng thái hệ thống...</div>
       </div>
       <div class="top-links">
-        <a class="btn" href="/?obs=1" target="_blank">📺 Mở Màn Hình OBS 9:16 Sạch (?obs=1)</a>
-        <a class="btn gold" href="/" target="_blank">🪷 Mở Màn Hình Live Chính</a>
+        <a class="btn" id="linkObs" href="/?obs=1" target="_blank">📺 Mở Màn Hình OBS 9:16 Sạch (?obs=1)</a>
+        <a class="btn gold" id="linkLive" href="/" target="_blank">🪷 Mở Màn Hình Live Chính</a>
       </div>
     </header>
 
     <div class="grid">
       <section class="card">
         <h2>📡 1. Kết Nối Phòng TikTok Live & Giọng Đọc ZeroTTS (Mai Chi)</h2>
+        <p style="font-size: 13px; color: var(--muted); margin: 0 0 8px;">
+          Phiên riêng của bạn: <code id="sessionIdText"></code> — kênh TikTok và Bảng Công Đức chỉ áp dụng cho phiên này.
+        </p>
+        <div class="row">
+          <input type="text" id="obsLinkText" readonly />
+          <button class="btn" id="btnCopyObs">📋 Copy link OBS</button>
+        </div>
         <div class="row">
           <input type="text" id="ttUser" placeholder="Nhập @username TikTok đang phát Live..." />
           <button class="btn gold" id="btnConn">Kết Nối Live</button>
@@ -190,7 +197,25 @@
     </div>
   </div>
 
+  <script src="/js/session.js"></script>
   <script>
+    const obsLink = new URL(TempleSession.withSession('/?obs=1'), location.origin).toString();
+    document.getElementById('sessionIdText').textContent = TempleSession.id;
+    document.getElementById('obsLinkText').value = obsLink;
+    document.getElementById('linkObs').href = TempleSession.withSession('/?obs=1');
+    document.getElementById('linkLive').href = TempleSession.withSession('/');
+    document.getElementById('btnCopyObs').onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(obsLink);
+      } catch (_) {
+        const input = document.getElementById('obsLinkText');
+        input.select();
+        document.execCommand('copy');
+      }
+      document.getElementById('btnCopyObs').textContent = '✅ Đã copy';
+      setTimeout(() => { document.getElementById('btnCopyObs').textContent = '📋 Copy link OBS'; }, 1500);
+    };
+
     async function sendRpc(method, extraParams = {}) {
       const user = document.getElementById('rpcUser').value.trim() || 'Thí Chủ';
       const wish = document.getElementById('rpcWish').value.trim();
@@ -200,7 +225,7 @@
         method,
         params: { user, wish, ...extraParams }
       };
-      const res = await fetch('/rpc', {
+      const res = await fetch(TempleSession.withSession('/rpc'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body)
@@ -231,10 +256,10 @@
     };
 
     async function refreshStatus() {
-      const res = await fetch('/api/state');
+      const res = await fetch(TempleSession.withSession('/api/state'));
       const st = await res.json();
       document.getElementById('statusBanner').textContent =
-        `Hương đã thắp: ${st.totalIncense} | Tổng Công Đức: ${st.totalMerit} | ZeroTTS: ${st.tts?.status} (Giọng: ${st.tts?.voice})`;
+        `TikTok: ${st.tiktok?.username ? '@' + st.tiktok.username : 'chưa chọn kênh'} (${st.tiktok?.connected ? 'đã kết nối' : st.tiktok?.connecting ? 'đang kết nối' : 'chưa kết nối'}) | Hương đã thắp: ${st.totalIncense} | Tổng Công Đức: ${st.totalMerit} | ZeroTTS: ${st.tts?.status} (Giọng: ${st.tts?.voice})`;
     }
     refreshStatus();
     setInterval(refreshStatus, 4000);

@@ -14,12 +14,12 @@ describe('Isolated browser visual-audit server mode', () => {
     expect(constructor).toContain('this.startWorker();');
   });
 
-  it('can skip automatic external TikTok connections while preserving production auto-connect', () => {
+  it('does not auto-connect a shared default TikTok channel at startup', () => {
     const serverStart = source.indexOf('server.listen(PORT');
     const startup = source.slice(serverStart);
 
-    expect(startup).toContain("process.env.DISABLE_TIKTOK_AUTOCONNECT !== '1'");
-    expect(startup).toContain('process.env.TIKTOK_USER || state.tiktok?.username ||');
-    expect(startup).toContain('connectTikTokLive(defaultChannel)');
+    // Each per-user session picks its own channel from /admin.
+    expect(startup).not.toContain('connectTikTokLive(');
+    expect(source).not.toContain("username: 'zenfacts_vn'");
   });
 });

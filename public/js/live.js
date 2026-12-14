@@ -11,6 +11,8 @@ import { dispatchGiftSfx } from './gift-sfx-dispatcher.js';
   if (params.get('obs') === '1') {
     document.body.classList.add('obs-mode');
   }
+  const dockAdminLink = document.getElementById('dockAdminLink');
+  if (dockAdminLink) dockAdminLink.href = window.TempleSession.withSession('/admin');
 
   // 1. Tự động co giãn khung 1080x1920 vừa khít Stage Wrapper (9:16)
   const stageWrapper = document.getElementById('stageWrapper');
@@ -689,8 +691,7 @@ import { dispatchGiftSfx } from './gift-sfx-dispatcher.js';
   let lastTikTokConnected = null;
 
   function connectWebSocket() {
-    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    ws = new WebSocket(`${proto}//${window.location.host}/ws`);
+    ws = new WebSocket(window.TempleSession.wsUrl());
 
     ws.onmessage = (event) => {
       try {
@@ -736,7 +737,7 @@ import { dispatchGiftSfx } from './gift-sfx-dispatcher.js';
       ws.send(JSON.stringify(payload));
       return;
     }
-    const res = await fetch('/rpc', {
+    const res = await fetch(window.TempleSession.withSession('/rpc'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
